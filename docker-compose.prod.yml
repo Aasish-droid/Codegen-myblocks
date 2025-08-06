@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  codegen-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "5500:5500"
+      - "4054:4054"
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=db
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+      - DB_PORT=3306
+      - OLLAMA_API_URL=${OLLAMA_API_URL}
+      - API_KEY=${API_KEY}
+    depends_on:
+      - db
+    volumes:
+      - generated_files:/app/server/generated_files
+      - logs:/app/server/logs
+    networks:
+      - codegen-network
+
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${DB_NAME}
+      - MYSQL_USER=${DB_USER}
+      - MYSQL_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./server/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - codegen-network
+
+networks:
+  codegen-network:
+    driver: bridge
+
+volumes:
+  generated_files:
+  logs:
+  db_data:
+
